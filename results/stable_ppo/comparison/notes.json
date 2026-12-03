@@ -1,0 +1,12 @@
+{
+  "training_seeds": [
+    0,
+    1,
+    2
+  ],
+  "course_three_seed_requirement_met": true,
+  "uncertainty": "Sample standard deviation across training seeds; undefined for one seed.",
+  "auc": "Trapezoidal 6x6 dev success-rate AUC; normalized by training steps.",
+  "missing": "No successful episode => median missing; never reached 80% => step missing.",
+  "paired_differences": "Second experiment minus first, using seeds with a defined metric in both."
+}

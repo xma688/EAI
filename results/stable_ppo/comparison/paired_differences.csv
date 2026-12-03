@@ -1,0 +1,17 @@
+env_id,metric,seeds,valid_seeds,mean,std
+MiniGrid-DoorKey-6x6-v0,success_rate,3,3,0.006666666666666672,0.005773502691896262
+MiniGrid-DoorKey-6x6-v0,mean_return,3,3,0.0063833333333334075,0.005563347313743231
+MiniGrid-DoorKey-6x6-v0,median_success_steps,3,3,0.0,1.0
+MiniGrid-DoorKey-6x6-v0,success_auc,3,3,139833.33333333334,301303.1419240983
+MiniGrid-DoorKey-6x6-v0,normalized_success_auc,3,3,0.13983333333333334,0.3013031419240983
+MiniGrid-DoorKey-6x6-v0,steps_to_first_80,3,3,-50000.0,304138.126514911
+MiniGrid-DoorKey-6x6-v0,training_seconds,3,3,-57.85217305893699,71.98004350672969
+MiniGrid-DoorKey-6x6-v0,total_wall_seconds,3,3,-118.18968828643362,201.0371203465877
+MiniGrid-DoorKey-8x8-v0,success_rate,3,3,0.0033333333333333734,0.06110100926607788
+MiniGrid-DoorKey-8x8-v0,mean_return,3,3,0.0035630208333333746,0.05810949399047822
+MiniGrid-DoorKey-8x8-v0,median_success_steps,3,3,0.16666666666666666,1.0408329997330665
+MiniGrid-DoorKey-8x8-v0,success_auc,3,3,139833.33333333334,301303.1419240983
+MiniGrid-DoorKey-8x8-v0,normalized_success_auc,3,3,0.13983333333333334,0.3013031419240983
+MiniGrid-DoorKey-8x8-v0,steps_to_first_80,3,3,-50000.0,304138.126514911
+MiniGrid-DoorKey-8x8-v0,training_seconds,3,3,-57.85217305893699,71.98004350672969
+MiniGrid-DoorKey-8x8-v0,total_wall_seconds,3,3,-118.18968828643362,201.0371203465877

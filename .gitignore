@@ -8,3 +8,4 @@ tmp/
 /outputs/
 *.zip
 !results/runs/*/seed_*/checkpoints/final.zip
+!results/stable_ppo/runs/*/seed_*/checkpoints/*.zip

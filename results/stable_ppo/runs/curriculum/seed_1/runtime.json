@@ -1,0 +1,49 @@
+{
+  "python": "3.11.13 | packaged by conda-forge | (main, Jun  4 2025, 14:48:23) [GCC 13.3.0]",
+  "platform": "Linux-5.15.0-72-generic-x86_64-with-glibc2.35",
+  "processor": "x86_64",
+  "cpu_count": 128,
+  "cuda_available": false,
+  "cuda_version": null,
+  "gpu": null,
+  "packages": {
+    "minigrid": "3.1.0",
+    "gymnasium": "1.2.1",
+    "stable-baselines3": "2.7.0",
+    "torch": "2.7.0+cpu",
+    "numpy": "2.2.6",
+    "pygame-ce": "2.5.8",
+    "tensorboard": "2.20.0"
+  },
+  "git_commit": "30538183f3ee0709a16848b9f0c488530a888949",
+  "git_status": "",
+  "source_sha256": {
+    "src/track1/__init__.py": "b628d5d02293b4fa66828629a26f0022bf17c81c3c83ac89413909d7de0b9913",
+    "src/track1/analyze.py": "8978ebb9c868a482db649253491131b6ac64e2948738e2e59d9306f7cfa56e47",
+    "src/track1/budget.py": "457dd80431fe80a35ed8f3afb1f70fb5d71d017f1af2ac6685c45bbffe03d280",
+    "src/track1/demo.py": "1073f68a4f045a096fd92e8780a980d84397e46d9fc41c8602b414ab64a297d9",
+    "src/track1/envs.py": "2d1a40fb38cd299a65a41bea6f1d523c374f7b2bb32d6f866364225eb3fb2164",
+    "src/track1/evaluate.py": "1610ea0bb18ad3d779f1c3db938d85b7a26f70dd7cd620edd1fc2bc54e06faf9",
+    "src/track1/evaluation.py": "8180c7c05c6d332784de8c6bdeb7279d8cfddddfbbb3ba681824505d55c441f5",
+    "src/track1/features.py": "f5bba7590d96406ddad8f15b580a56b68eb41badae67304d903615ef669a4900",
+    "src/track1/io.py": "0ee094f3534c4d0b95cdc5e788eeaecdbf5eb45f5c1ee4d66093a34518c0458c",
+    "src/track1/train.py": "b93a63b280eb10d1e01de9a9ecde25809a67bd885b6adfa76bd71bf9bf478533",
+    "src/track1/video.py": "9d282f1081df23b2ac7f6b02e87c6adb4421c5112a06866b55432090bd47ee32",
+    "configs/baseline.json": "6b003692d5fada80040e6308ef77666b91f0c53344fcef85f371f7b0ba846efb",
+    "configs/baseline_stable.json": "4b894b6e3e2a5052c102cbf94ce12473a1c18fe8663f2c06be6afb4dafbf9fc2",
+    "configs/curriculum.json": "c59b66dcac56fd4d88ce4b12feae45d9626be1ba64db85cb1327c8748a74d24a",
+    "configs/curriculum_stable.json": "38a9af0bd3d58a29c7148120a01102cca17b53cc7d102b9208293d9020c74bd5",
+    "configs/smoke.json": "d90c140a833710d4951b25330f0fd4ba9357bcfec038a76ae931fedc8362f17c",
+    "pyproject.toml": "8498a9d0b6707967a2789b21b31b3fcb794b3ae58d3456355a79c186be6b2d96",
+    "train_minigrid.py": "2f0d2a820e8756faae26324ab59c2caecd3e90d8f0573c54fc707903aa2bd8bc"
+  },
+  "command": [
+    "train_minigrid.py",
+    "--config",
+    "configs/curriculum_stable.json",
+    "--seed",
+    "1",
+    "--output",
+    "/share/personal/dongjiaxin/AIAA4220_EAI_Stable_20261203/runs/curriculum/seed_1"
+  ]
+}

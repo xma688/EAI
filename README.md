@@ -4,6 +4,21 @@
 
 基线来源：[MiniGrid 官方 PPO 训练教程](https://minigrid.farama.org/content/training/)。环境说明：[DoorKey](https://minigrid.farama.org/main/environments/minigrid/DoorKeyEnv/)。保留教程的三层 2×2 CNN（16/32/64 通道）、128 维特征、`CnnPolicy` 和 `normalize_images=False`。观测为 `ImgObsWrapper` 的局部 7×7×3 object/color/state 编码，并非 RGB 照片；SB3 自动转为通道优先。奖励、动作空间、局部视野及环境默认时间上限均不修改。
 
+## 稳定化复训
+
+第一轮按原仓库方案复现。为处理最后一批缩短及策略漂移的问题，复训的两组都使用 SB3 原生 `PPO`、1,600 步 rollout、64 步 minibatch 和 `target_kl=0.02`。每批固定 25 个 minibatch，每次训练恰好收集 625 个完整 rollout。SB3 根据采样批次检测近似 KL，必要时结束当前 rollout 的优化。采用相同的课程安排、网络、奖励、训练种子和确定性评估。测试种子固定为 `3100000–3100099`，开发种子沿用 `1000000–1000099`。
+
+```bash
+python scripts/run_seeds.py --config configs/baseline_stable.json --root runs/stable/baseline --jobs 3
+python scripts/run_seeds.py --config configs/curriculum_stable.json --root runs/stable/curriculum --jobs 3
+python -m track1.analyze --root runs/stable/baseline --compare-root runs/stable/curriculum --output outputs/stable/comparison
+python -m track1.demo --runs runs/stable --output outputs/stable/demo
+```
+
+复训在最后一次 PPO 更新前额外保存 `pre_final_update.zip`，并在同一批 6×6 开发地图上比较更新前后的表现。正式指标取更新后的百万步最终模型。两组都使用稳定化设置，组间的主比较仍是 5×5 → 6×6 课程学习。原始基线复现、正式结果和原配置仍可查阅。
+
+复训结果及复现命令见 [results/stable_ppo/README.md](results/stable_ppo/README.md)。第一轮实验证据见 [results/README.md](results/README.md)。
+
 ## 环境与安装
 
 正式实验使用 Linux x86-64、Python 3.11.13、Intel Xeon Platinum 8350C 和 PyTorch 2.7.0+cpu。每个进程使用一个 PyTorch CPU 线程。运行时记录精确的依赖版本、设备、Git 提交和源文件哈希。
