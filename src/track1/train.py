@@ -4,6 +4,7 @@ import time
 from pathlib import Path
 
 import torch
+from stable_baselines3 import PPO
 from stable_baselines3.common.callbacks import BaseCallback
 from stable_baselines3.common.logger import configure
 from stable_baselines3.common.monitor import Monitor
@@ -20,14 +21,19 @@ class EvaluationCallback(BaseCallback):
         super().__init__()
         self.config, self.output, self.history = config, output, []
         self.evaluation_seconds = 0.0
+        self.pre_final = None
 
-    def assess(self, step):
+    def evaluate_dev(self, step, name):
         c = self.config
         summary = evaluate(
             self.model, c["env_id"], range(c["dev_seed_start"], c["dev_seed_start"] + c["eval_episodes"]),
-            c["seed"], step, "dev", self.output / "evaluations" / f"dev_{step:09d}",
+            c["seed"], step, "dev", self.output / "evaluations" / name,
         )
         self.evaluation_seconds += summary["evaluation_seconds"]
+        return summary
+
+    def assess(self, step):
+        summary = self.evaluate_dev(step, f"dev_{step:09d}")
         self.history.append(summary)
         write_csv(self.output / "learning_curve.csv", self.history)
         self.logger.record("eval/success_rate", summary["success_rate"])
@@ -46,6 +52,12 @@ class EvaluationCallback(BaseCallback):
             self.assess(step)
         return True
 
+    def _on_rollout_end(self):
+        if self.config.get("save_pre_final") and self.num_timesteps == self.config["total_steps"]:
+            self.model.save(self.output / "checkpoints" / "pre_final_update")
+            self.pre_final = self.evaluate_dev(self.num_timesteps, "pre_final_update_6x6")
+            print(f"[pre-final-update] step={self.num_timesteps} success={self.pre_final['success_rate']:.3f}", flush=True)
+
 
 def validate(c):
     positive = ["total_steps", "eval_every", "eval_episodes", "torch_threads", "features_dim"]
@@ -56,6 +68,8 @@ def validate(c):
         raise ValueError("PPO rollout and batch sizes must be >=2.")
     if c["total_steps"] < 2 or c["total_steps"] % n == 1:
         raise ValueError("Budget would leave a one-sample rollout; choose another smoke budget.")
+    if c.get("full_rollouts") and (c["total_steps"] % n or n % c["ppo"]["batch_size"]):
+        raise ValueError("Full rollouts require the rollout to divide the budget and the minibatch to divide the rollout.")
     if c["dev_seed_start"] < 0 or c["test_seed_start"] < 0 or c["seed"] < 0:
         raise ValueError("Seeds must be nonnegative.")
     if abs(c["test_seed_start"] - c["dev_seed_start"]) < c["eval_episodes"]:
@@ -103,7 +117,8 @@ def main():
                       info_keywords=("training_env", "curriculum_truncation"))
     start = time.perf_counter()
     try:
-        model = BudgetPPO(
+        algorithm = PPO if c.get("full_rollouts") else BudgetPPO
+        model = algorithm(
             "CnnPolicy", env, seed=c["seed"], device=c["device"], verbose=1,
             policy_kwargs=dict(features_extractor_class=MinigridFeaturesExtractor,
                                features_extractor_kwargs=dict(features_dim=c["features_dim"]),
@@ -138,6 +153,7 @@ def main():
             "development_evaluation_seconds": callback.evaluation_seconds,
             "total_wall_seconds": time.perf_counter() - start,
             "final_evaluations": final_summaries,
+            "development_before_final_update": callback.pre_final,
         })
         print(f"Completed: {output.resolve()}", flush=True)
     finally:

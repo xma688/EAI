@@ -1,4 +1,6 @@
 import random
+import json
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -9,6 +11,7 @@ from track1.budget import BudgetPPO
 from track1.envs import DoorKeyCurriculum, make_env
 from track1.evaluation import evaluate, preserve_rng, summarize
 from track1.features import MinigridFeaturesExtractor
+from track1.train import validate
 
 
 def test_partial_observations_and_transfer():
@@ -86,3 +89,17 @@ def test_missing_success_and_auc():
     assert metrics["normalized_success_auc"] == pytest.approx(0.4)
     assert metrics["steps_to_first_80"] == 100
     assert learning_metrics([0, 100], [0, 0])["steps_to_first_80"] is None
+
+
+@pytest.mark.parametrize("method", ["baseline", "curriculum"])
+def test_stable_protocol_uses_full_batches(method):
+    root = Path(__file__).resolve().parents[1]
+    config = json.loads((root / "configs" / f"{method}_stable.json").read_text())
+    validate(config)
+    assert config["total_steps"] == 1_000_000
+    assert config["full_rollouts"] and config["save_pre_final"]
+    assert config["ppo"]["target_kl"] == 0.02
+    assert config["total_steps"] % config["ppo"]["n_steps"] == 0
+    invalid = dict(config, total_steps=999_998)
+    with pytest.raises(ValueError, match="Full rollouts"):
+        validate(invalid)
