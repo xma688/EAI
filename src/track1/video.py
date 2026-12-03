@@ -10,6 +10,41 @@ from track1.envs import make_env
 from track1.io import write_json
 
 
+def record_episode(model, env_id, episode_seed, on_frame, frame_steps=None):
+    env = make_env(env_id, render_mode="rgb_array")
+    trajectory, total = [], 0.0
+    try:
+        obs, _ = env.reset(seed=episode_seed)
+        grid = env.unwrapped.grid
+        layout = [[grid.get(x, y).type if grid.get(x, y) else "empty" for x in range(grid.width)]
+                  for y in range(grid.height)]
+        door = next(cell for cell in grid.grid if cell is not None and cell.type == "door")
+        start = [int(x) for x in env.unwrapped.agent_pos]
+        on_frame(0, env.render())
+        while True:
+            position_before = [int(x) for x in env.unwrapped.agent_pos]
+            action, _ = model.predict(obs, deterministic=True)
+            obs, reward, terminated, truncated, _ = env.step(int(action))
+            step = len(trajectory) + 1
+            carrying = env.unwrapped.carrying
+            trajectory.append(dict(step=step, action=int(action), position_before=position_before,
+                                   position_after=[int(x) for x in env.unwrapped.agent_pos],
+                                   direction=int(env.unwrapped.agent_dir), reward=float(reward),
+                                   carrying_key=carrying is not None and carrying.type == "key",
+                                   door_open=bool(door.is_open), terminated=bool(terminated),
+                                   truncated=bool(truncated)))
+            total += float(reward)
+            if frame_steps is None or step in frame_steps:
+                on_frame(step, env.render())
+            if terminated or truncated:
+                break
+    finally:
+        env.close()
+    return dict(env_id=env_id, episode_seed=episode_seed, start=start, layout=layout, **{"return": total},
+                success=total > 0, length=len(trajectory), trajectory=trajectory,
+                policy_input="Only the partial 7x7 symbolic observation. Full-grid state is used for visualization.")
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--model", type=Path, required=True)
@@ -25,33 +60,9 @@ def main():
     a.output.parent.mkdir(parents=True, exist_ok=True)
     torch.set_num_threads(1)
     model = BudgetPPO.load(a.model, device="cpu")
-    env = make_env(a.env_id, render_mode="rgb_array")
-    trajectory, total = [], 0.0
-    try:
-        obs, _ = env.reset(seed=a.episode_seed)
-        with imageio.get_writer(str(a.output), fps=a.fps, macro_block_size=1) as writer:
-            writer.append_data(env.render())
-            while True:
-                position_before = [int(x) for x in env.unwrapped.agent_pos]
-                action, _ = model.predict(obs, deterministic=True)
-                obs, reward, terminated, truncated, _ = env.step(int(action))
-                trajectory.append(dict(step=len(trajectory)+1, action=int(action),
-                                       position_before=position_before,
-                                       position_after=[int(x) for x in env.unwrapped.agent_pos],
-                                       direction=int(env.unwrapped.agent_dir), reward=float(reward),
-                                       terminated=bool(terminated), truncated=bool(truncated)))
-                total += float(reward)
-                writer.append_data(env.render())
-                if terminated or truncated:
-                    break
-    finally:
-        env.close()
-    write_json(a.output.with_suffix(".json"), {
-        "env_id": a.env_id, "episode_seed": a.episode_seed, "return": total,
-        "success": total > 0, "length": len(trajectory), "fps": a.fps,
-        "policy_input": "Only the partial 7x7 symbolic observation; world coordinates logged after actions for analysis.",
-        "trajectory": trajectory,
-    })
+    with imageio.get_writer(str(a.output), fps=a.fps, macro_block_size=1, pixelformat="yuv420p") as writer:
+        episode = record_episode(model, a.env_id, a.episode_seed, lambda _, frame: writer.append_data(frame))
+    write_json(a.output.with_suffix(".json"), dict(episode, fps=a.fps))
     print(a.output.resolve())
 
 

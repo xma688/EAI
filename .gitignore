@@ -7,3 +7,4 @@ tmp/
 runs/
 outputs/
 *.zip
+!results/runs/*/seed_*/checkpoints/final.zip
