@@ -1,0 +1,291 @@
+{
+  "env_id": "MiniGrid-DoorKey-6x6-v0",
+  "episode_seed": 2000000,
+  "start": [
+    1,
+    1
+  ],
+  "layout": [
+    [
+      "wall",
+      "wall",
+      "wall",
+      "wall",
+      "wall",
+      "wall"
+    ],
+    [
+      "wall",
+      "empty",
+      "wall",
+      "empty",
+      "empty",
+      "wall"
+    ],
+    [
+      "wall",
+      "key",
+      "door",
+      "empty",
+      "empty",
+      "wall"
+    ],
+    [
+      "wall",
+      "empty",
+      "wall",
+      "empty",
+      "empty",
+      "wall"
+    ],
+    [
+      "wall",
+      "empty",
+      "wall",
+      "empty",
+      "goal",
+      "wall"
+    ],
+    [
+      "wall",
+      "wall",
+      "wall",
+      "wall",
+      "wall",
+      "wall"
+    ]
+  ],
+  "return": 0.97,
+  "success": true,
+  "length": 12,
+  "trajectory": [
+    {
+      "step": 1,
+      "action": 1,
+      "position_before": [
+        1,
+        1
+      ],
+      "position_after": [
+        1,
+        1
+      ],
+      "direction": 0,
+      "reward": 0.0,
+      "carrying_key": false,
+      "door_open": false,
+      "terminated": false,
+      "truncated": false
+    },
+    {
+      "step": 2,
+      "action": 1,
+      "position_before": [
+        1,
+        1
+      ],
+      "position_after": [
+        1,
+        1
+      ],
+      "direction": 1,
+      "reward": 0.0,
+      "carrying_key": false,
+      "door_open": false,
+      "terminated": false,
+      "truncated": false
+    },
+    {
+      "step": 3,
+      "action": 3,
+      "position_before": [
+        1,
+        1
+      ],
+      "position_after": [
+        1,
+        1
+      ],
+      "direction": 1,
+      "reward": 0.0,
+      "carrying_key": true,
+      "door_open": false,
+      "terminated": false,
+      "truncated": false
+    },
+    {
+      "step": 4,
+      "action": 2,
+      "position_before": [
+        1,
+        1
+      ],
+      "position_after": [
+        1,
+        2
+      ],
+      "direction": 1,
+      "reward": 0.0,
+      "carrying_key": true,
+      "door_open": false,
+      "terminated": false,
+      "truncated": false
+    },
+    {
+      "step": 5,
+      "action": 0,
+      "position_before": [
+        1,
+        2
+      ],
+      "position_after": [
+        1,
+        2
+      ],
+      "direction": 0,
+      "reward": 0.0,
+      "carrying_key": true,
+      "door_open": false,
+      "terminated": false,
+      "truncated": false
+    },
+    {
+      "step": 6,
+      "action": 5,
+      "position_before": [
+        1,
+        2
+      ],
+      "position_after": [
+        1,
+        2
+      ],
+      "direction": 0,
+      "reward": 0.0,
+      "carrying_key": true,
+      "door_open": true,
+      "terminated": false,
+      "truncated": false
+    },
+    {
+      "step": 7,
+      "action": 2,
+      "position_before": [
+        1,
+        2
+      ],
+      "position_after": [
+        2,
+        2
+      ],
+      "direction": 0,
+      "reward": 0.0,
+      "carrying_key": true,
+      "door_open": true,
+      "terminated": false,
+      "truncated": false
+    },
+    {
+      "step": 8,
+      "action": 2,
+      "position_before": [
+        2,
+        2
+      ],
+      "position_after": [
+        3,
+        2
+      ],
+      "direction": 0,
+      "reward": 0.0,
+      "carrying_key": true,
+      "door_open": true,
+      "terminated": false,
+      "truncated": false
+    },
+    {
+      "step": 9,
+      "action": 2,
+      "position_before": [
+        3,
+        2
+      ],
+      "position_after": [
+        4,
+        2
+      ],
+      "direction": 0,
+      "reward": 0.0,
+      "carrying_key": true,
+      "door_open": true,
+      "terminated": false,
+      "truncated": false
+    },
+    {
+      "step": 10,
+      "action": 1,
+      "position_before": [
+        4,
+        2
+      ],
+      "position_after": [
+        4,
+        2
+      ],
+      "direction": 1,
+      "reward": 0.0,
+      "carrying_key": true,
+      "door_open": true,
+      "terminated": false,
+      "truncated": false
+    },
+    {
+      "step": 11,
+      "action": 2,
+      "position_before": [
+        4,
+        2
+      ],
+      "position_after": [
+        4,
+        3
+      ],
+      "direction": 1,
+      "reward": 0.0,
+      "carrying_key": true,
+      "door_open": true,
+      "terminated": false,
+      "truncated": false
+    },
+    {
+      "step": 12,
+      "action": 2,
+      "position_before": [
+        4,
+        3
+      ],
+      "position_after": [
+        4,
+        4
+      ],
+      "direction": 1,
+      "reward": 0.97,
+      "carrying_key": true,
+      "door_open": true,
+      "terminated": true,
+      "truncated": false
+    }
+  ],
+  "policy_input": "Only the partial 7x7 symbolic observation. Full-grid state is used for visualization.",
+  "method": "baseline",
+  "train_seed": 0,
+  "split": "test",
+  "checkpoint_step": 1000000,
+  "milestones": {
+    "first_key_step": 3,
+    "first_open_step": 6,
+    "distinct_positions": 7,
+    "most_frequent_action": "forward",
+    "most_frequent_action_count": 6
+  }
+}

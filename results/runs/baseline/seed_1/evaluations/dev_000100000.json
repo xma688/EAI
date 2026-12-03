@@ -1,0 +1,11 @@
+{
+  "env_id": "MiniGrid-DoorKey-6x6-v0",
+  "split": "dev",
+  "checkpoint_step": 100000,
+  "train_seed": 1,
+  "episodes": 100,
+  "success_rate": 0.0,
+  "mean_return": 0.0,
+  "median_success_steps": null,
+  "evaluation_seconds": 23.133932508528233
+}

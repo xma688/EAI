@@ -1,0 +1,11 @@
+{
+  "env_id": "MiniGrid-DoorKey-8x8-v0",
+  "split": "test",
+  "checkpoint_step": 1000000,
+  "train_seed": 1,
+  "episodes": 100,
+  "success_rate": 0.33,
+  "mean_return": 0.3216046875,
+  "median_success_steps": 16.0,
+  "evaluation_seconds": 27.868739783763885
+}

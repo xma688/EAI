@@ -1,0 +1,60 @@
+{
+  "runs": [
+    {
+      "method": "baseline",
+      "seed": 0,
+      "steps": 1000000,
+      "dev_episodes": 2100,
+      "test_episodes": 200,
+      "checkpoints": 20
+    },
+    {
+      "method": "baseline",
+      "seed": 1,
+      "steps": 1000000,
+      "dev_episodes": 2100,
+      "test_episodes": 200,
+      "checkpoints": 20
+    },
+    {
+      "method": "baseline",
+      "seed": 2,
+      "steps": 1000000,
+      "dev_episodes": 2100,
+      "test_episodes": 200,
+      "checkpoints": 20
+    },
+    {
+      "method": "curriculum",
+      "seed": 0,
+      "steps": 1000000,
+      "dev_episodes": 2100,
+      "test_episodes": 200,
+      "checkpoints": 20
+    },
+    {
+      "method": "curriculum",
+      "seed": 1,
+      "steps": 1000000,
+      "dev_episodes": 2100,
+      "test_episodes": 200,
+      "checkpoints": 20
+    },
+    {
+      "method": "curriculum",
+      "seed": 2,
+      "steps": 1000000,
+      "dev_episodes": 2100,
+      "test_episodes": 200,
+      "checkpoints": 20
+    }
+  ],
+  "checks": [
+    "training budgets",
+    "evaluation seed lists",
+    "raw metrics",
+    "source identity",
+    "checkpoints"
+  ],
+  "status": "passed"
+}

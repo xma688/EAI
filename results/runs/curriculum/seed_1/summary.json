@@ -1,0 +1,37 @@
+{
+  "status": "complete",
+  "experiment": "curriculum",
+  "seed": 1,
+  "actual_training_steps": 1000000,
+  "training_steps_by_env": {
+    "MiniGrid-DoorKey-5x5-v0": 200000,
+    "MiniGrid-DoorKey-6x6-v0": 800000
+  },
+  "training_seconds_excluding_dev": 1908.3523159157485,
+  "development_evaluation_seconds": 150.585524559021,
+  "total_wall_seconds": 2090.300855912268,
+  "final_evaluations": [
+    {
+      "env_id": "MiniGrid-DoorKey-6x6-v0",
+      "split": "test",
+      "checkpoint_step": 1000000,
+      "train_seed": 1,
+      "episodes": 100,
+      "success_rate": 0.53,
+      "mean_return": 0.51285,
+      "median_success_steps": 13.0,
+      "evaluation_seconds": 11.12618463113904
+    },
+    {
+      "env_id": "MiniGrid-DoorKey-8x8-v0",
+      "split": "test",
+      "checkpoint_step": 1000000,
+      "train_seed": 1,
+      "episodes": 100,
+      "success_rate": 0.52,
+      "mean_return": 0.5079203125,
+      "median_success_steps": 16.0,
+      "evaluation_seconds": 20.180981144309044
+    }
+  ]
+}
