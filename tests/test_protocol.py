@@ -1,0 +1,67 @@
+import random
+
+import numpy as np
+import pytest
+import torch
+
+from track1.analyze import learning_metrics
+from track1.budget import BudgetPPO
+from track1.envs import make_env
+from track1.evaluation import evaluate, preserve_rng, summarize
+from track1.features import MinigridFeaturesExtractor
+
+
+def test_partial_observations_and_transfer():
+    for size in [6, 8]:
+        env = make_env(f"MiniGrid-DoorKey-{size}x{size}-v0")
+        try:
+            obs, _ = env.reset(seed=42)
+            assert obs.shape == (7, 7, 3)
+            assert env.action_space.n == 7
+            assert env.unwrapped.agent_view_size == 7
+        finally:
+            env.close()
+
+
+def test_exact_budget_is_optimized_and_reloadable(tmp_path):
+    torch.set_num_threads(1)
+    env = make_env("MiniGrid-DoorKey-6x6-v0")
+    try:
+        model = BudgetPPO("CnnPolicy", env, n_steps=16, batch_size=2, n_epochs=1,
+                          seed=0, device="cpu", policy_kwargs=dict(
+                              features_extractor_class=MinigridFeaturesExtractor,
+                              normalize_images=False))
+        model.learn(total_timesteps=34)
+        assert model.num_timesteps == 34
+        assert model._n_updates == 3  # Includes an update on the final two samples.
+        assert model.rollout_buffer.buffer_size == 2
+        model.save(tmp_path / "model")
+        loaded = BudgetPPO.load(tmp_path / "model", device="cpu")
+        obs, _ = env.reset(seed=42)
+        np.testing.assert_array_equal(model.predict(obs, deterministic=True)[0],
+                                      loaded.predict(obs, deterministic=True)[0])
+        first = evaluate(loaded, "MiniGrid-DoorKey-8x8-v0", [123], 0, 34, "test", tmp_path / "a")
+        second = evaluate(loaded, "MiniGrid-DoorKey-8x8-v0", [123], 0, 34, "test", tmp_path / "b")
+        for key in ["success_rate", "mean_return", "median_success_steps"]:
+            assert first[key] == second[key]
+    finally:
+        env.close()
+
+
+def test_evaluation_preserves_randomness():
+    random.seed(4)
+    np.random.seed(4)
+    torch.manual_seed(4)
+    with preserve_rng():
+        expected = (random.random(), np.random.random(), torch.rand(1))
+    observed = (random.random(), np.random.random(), torch.rand(1))
+    assert expected[:2] == observed[:2]
+    assert torch.equal(expected[2], observed[2])
+
+
+def test_missing_success_and_auc():
+    assert summarize([dict(success=False, length=360, **{"return": 0})])["median_success_steps"] is None
+    metrics = learning_metrics([0, 50, 100], [0, 0.4, 0.8])
+    assert metrics["normalized_success_auc"] == pytest.approx(0.4)
+    assert metrics["steps_to_first_80"] == 100
+    assert learning_metrics([0, 100], [0, 0])["steps_to_first_80"] is None
