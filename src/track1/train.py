@@ -6,9 +6,10 @@ from pathlib import Path
 import torch
 from stable_baselines3.common.callbacks import BaseCallback
 from stable_baselines3.common.logger import configure
+from stable_baselines3.common.monitor import Monitor
 
 from track1.budget import BudgetPPO
-from track1.envs import make_env
+from track1.envs import DoorKeyCurriculum, make_env
 from track1.evaluation import evaluate
 from track1.features import MinigridFeaturesExtractor
 from track1.io import runtime_info, write_csv, write_json
@@ -59,10 +60,17 @@ def validate(c):
         raise ValueError("Seeds must be nonnegative.")
     if abs(c["test_seed_start"] - c["dev_seed_start"]) < c["eval_episodes"]:
         raise ValueError("Development and final evaluation seed lists overlap.")
+    curriculum = c.get("curriculum")
+    if curriculum is not None:
+        warmup_steps = curriculum["warmup_steps"]
+        if not isinstance(warmup_steps, int) or not 0 < warmup_steps < c["total_steps"]:
+            raise ValueError("Curriculum warmup must be a positive integer below the total budget.")
+        if curriculum["warmup_env_id"] != "MiniGrid-DoorKey-5x5-v0" or c["env_id"] != "MiniGrid-DoorKey-6x6-v0":
+            raise ValueError("DoorKey curriculum requires the 5x5 warmup and 6x6 target.")
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Official MiniGrid CNN + PPO baseline")
+    parser = argparse.ArgumentParser(description="Official MiniGrid CNN + PPO with optional DoorKey curriculum")
     parser.add_argument("--config", default="configs/baseline.json")
     parser.add_argument("--algo", choices=["ppo"], default="ppo")
     for flag, typ in [("seed", int), ("total-steps", int), ("env-id", str), ("device", str),
@@ -85,7 +93,14 @@ def main():
         split: list(range(c[key], c[key] + c["eval_episodes"]))
         for split, key in [("dev", "dev_seed_start"), ("test", "test_seed_start")]
     })
-    env = make_env(c["env_id"], output / "train.monitor.csv")
+    monitor_file = output / "train.monitor.csv"
+    curriculum = c.get("curriculum")
+    if curriculum is None:
+        env = make_env(c["env_id"], monitor_file)
+    else:
+        training_env = DoorKeyCurriculum(curriculum["warmup_env_id"], c["env_id"], curriculum["warmup_steps"])
+        env = Monitor(training_env, filename=str(monitor_file),
+                      info_keywords=("training_env", "curriculum_truncation"))
     start = time.perf_counter()
     try:
         model = BudgetPPO(
@@ -99,6 +114,11 @@ def main():
         model.learn(total_timesteps=c["total_steps"], callback=callback)
         if model.num_timesteps != c["total_steps"]:
             raise RuntimeError("Actual training interactions do not match the requested budget.")
+        stage_steps = {c["env_id"]: model.num_timesteps}
+        if curriculum is not None:
+            stage_steps = training_env.stage_steps
+            if stage_steps[curriculum["warmup_env_id"]] != curriculum["warmup_steps"]:
+                raise RuntimeError("Actual warmup interactions do not match the curriculum budget.")
         model.save(output / "checkpoints" / "final")
         callback.assess(model.num_timesteps)  # Final policy includes the final PPO update.
         train_and_dev_seconds = time.perf_counter() - start
@@ -113,6 +133,7 @@ def main():
         write_json(output / "summary.json", {
             "status": "complete", "experiment": c["experiment"], "seed": c["seed"],
             "actual_training_steps": model.num_timesteps,
+            "training_steps_by_env": stage_steps,
             "training_seconds_excluding_dev": train_and_dev_seconds - callback.evaluation_seconds,
             "development_evaluation_seconds": callback.evaluation_seconds,
             "total_wall_seconds": time.perf_counter() - start,

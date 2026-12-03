@@ -6,13 +6,13 @@ import torch
 
 from track1.analyze import learning_metrics
 from track1.budget import BudgetPPO
-from track1.envs import make_env
+from track1.envs import DoorKeyCurriculum, make_env
 from track1.evaluation import evaluate, preserve_rng, summarize
 from track1.features import MinigridFeaturesExtractor
 
 
 def test_partial_observations_and_transfer():
-    for size in [6, 8]:
+    for size in [5, 6, 8]:
         env = make_env(f"MiniGrid-DoorKey-{size}x{size}-v0")
         try:
             obs, _ = env.reset(seed=42)
@@ -21,6 +21,27 @@ def test_partial_observations_and_transfer():
             assert env.unwrapped.agent_view_size == 7
         finally:
             env.close()
+
+
+def test_curriculum_switches_inside_rollout_with_same_optimizer():
+    torch.set_num_threads(1)
+    warmup_id = "MiniGrid-DoorKey-5x5-v0"
+    target_id = "MiniGrid-DoorKey-6x6-v0"
+    env = DoorKeyCurriculum(warmup_id, target_id, warmup_steps=5)
+    try:
+        model = BudgetPPO("CnnPolicy", env, n_steps=8, batch_size=4, n_epochs=1,
+                          seed=0, device="cpu", policy_kwargs=dict(
+                              features_extractor_class=MinigridFeaturesExtractor,
+                              normalize_images=False))
+        optimizer = model.policy.optimizer
+        model.learn(total_timesteps=10)
+        assert env.stage_steps == {warmup_id: 5, target_id: 5}
+        assert env.unwrapped.width == 6
+        assert model.num_timesteps == 10
+        assert model._n_updates == 2
+        assert model.policy.optimizer is optimizer
+    finally:
+        env.close()
 
 
 def test_exact_budget_is_optimized_and_reloadable(tmp_path):
