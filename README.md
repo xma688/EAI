@@ -84,7 +84,7 @@ python -m track1.analyze --root runs/baseline --compare-root runs/curriculum --o
 python -m track1.demo --runs runs --output outputs/demo
 ```
 
-演示脚本从正式测试数据选择两条成功、两条失败轨迹，优先展示 6×6 成功和 8×8 失败。它尽量覆盖两组，并优先匹配两组中具有相同结果的训练种子和测试回合。用最终模型重放时核对成功标记与回合长度，再输出轨迹 JSON、轨迹图和 43 秒 MP4。GitHub 附带的运行数据位于 `results/runs/`，可在上述命令中用其替换 `runs/`。
+演示脚本从评估数据选择两条成功、两条失败轨迹，优先展示不同回合的 6×6 成功和 8×8 失败，并尽量覆盖两组。若最终测试中某类回合不足，可用开发集检查点作为补充。重放时核对成功标记与回合长度，再输出轨迹 JSON、轨迹图和 43 秒 MP4。GitHub 附带的运行数据位于 `results/runs/`，可在上述命令中用其替换 `runs/`。
 
 ```bash
 python -m track1.analyze --root runs/smoke --output outputs/smoke

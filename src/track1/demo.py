@@ -1,4 +1,4 @@
-"""Reproduce four final-test episodes and create a trajectory figure and short video."""
+"""Replay four evaluation episodes and create a trajectory figure and short video."""
 import argparse
 from collections import Counter
 import csv
@@ -36,12 +36,26 @@ def select_cases(runs):
                       key=lambda row: (row["env_id"] != f"MiniGrid-DoorKey-{'6x6' if success else '8x8'}-v0",
                                        int(row["train_seed"]), int(row["episode_seed"])))
         if len(pool) < 2:
-            raise ValueError(f"Need two final-test episodes with success={success}")
-        first = next((row for row in pool if row["method"] == "baseline"), pool[0])
-        other_method = [row for row in pool if row["method"] != first["method"]]
-        others = other_method or [row for row in pool if row is not first]
-        second = next((row for row in others if all(row[key] == first[key] for key in
-                       ("env_id", "train_seed", "episode_seed"))), others[0])
+            for method in ("baseline", "curriculum"):
+                for path in sorted((runs / method).glob("seed_*/evaluations/dev_*.csv"), reverse=True):
+                    model = path.parents[1] / "checkpoints" / path.name.replace("dev_", "step_").replace(".csv", ".zip")
+                    if not model.is_file():
+                        continue
+                    with path.open(encoding="utf-8") as stream:
+                        pool.extend(dict(row, method=method, model=model) for row in csv.DictReader(stream)
+                                    if (row["success"] == "True") == success)
+                    if len(pool) >= 2:
+                        break
+                if len(pool) >= 2:
+                    break
+        if len(pool) < 2:
+            raise ValueError(f"Need two evaluated episodes with success={success}")
+        first = min(pool, key=lambda row: (row["split"] != "test", row["method"] != "baseline"))
+        others = [row for row in pool if row is not first]
+        second = min(others, key=lambda row: (row["split"] != "test", row["episode_seed"] == first["episode_seed"],
+                                             row["method"] == first["method"],
+                                             row["env_id"] != first["env_id"],
+                                             row["train_seed"] != first["train_seed"]))
         selected.extend((first, second))
     return selected
 
@@ -69,7 +83,7 @@ def title_frame():
     draw = ImageDraw.Draw(frame)
     draw.text((54, 150), "Learning to solve DoorKey", fill="white", font=font(51, True))
     draw.text((58, 233), "PPO baseline and 5×5 → 6×6 curriculum", fill="#c0d7ee", font=font(28))
-    draw.text((58, 294), "Four held-out episodes from the final policies", fill="#c0d7ee", font=font(23))
+    draw.text((58, 294), "Four held-out evaluation episodes", fill="#c0d7ee", font=font(23))
     return np.asarray(frame)
 
 
@@ -86,6 +100,9 @@ def case_frame(frame, episode, step):
     draw.text((478, 51), f'{episode["method"].capitalize()} · {board_size}×{board_size}', fill="white", font=font(31, True))
     draw.text((480, 106), f'Training seed {episode["train_seed"]} · Episode {episode["episode_seed"]}',
               fill="#c0d7ee", font=font(18))
+    if episode["split"] == "dev":
+        draw.text((480, 133), f'Development · {episode["checkpoint_step"]:,} training steps',
+                  fill="#c0d7ee", font=font(17))
     draw.text((480, 173), f'Step {step} / {episode["length"]}', fill="white", font=font(24))
     draw.text((480, 222), "Key picked up" if key is not None and step >= key else "Key not yet picked up",
               fill="#c0d7ee", font=font(22))
@@ -118,7 +135,10 @@ def plot_trajectories(episodes, output):
         ax.set(title=f'{episode["method"].capitalize()} · {len(layout)}×{len(layout)} · {outcome} in {episode["length"]} steps',
                xlim=(-0.5, len(layout) - 0.5), ylim=(len(layout) - 0.5, -0.5), aspect="equal",
                xticks=[], yticks=[])
-        ax.set_xlabel(f'Training seed {episode["train_seed"]} · Episode {episode["episode_seed"]}', fontsize=9)
+        caption = f'Training seed {episode["train_seed"]} · Episode {episode["episode_seed"]}'
+        if episode["split"] == "dev":
+            caption += f' · Dev at {episode["checkpoint_step"]:,} steps'
+        ax.set_xlabel(caption, fontsize=9)
     fig.supxlabel("Circle = start     × = final position     Blue = positions traversed", fontsize=10)
     fig.tight_layout()
     for extension in ("png", "pdf"):
@@ -148,7 +168,8 @@ def main():
                                      frames.__setitem__, set(frame_steps))
             if episode["length"] != length or episode["success"] != (case["success"] == "True"):
                 raise RuntimeError(f"Replayed rollout differs from the recorded evaluation: {case}")
-            episode.update(method=case["method"], train_seed=int(case["train_seed"]), milestones=milestones(episode))
+            episode.update(method=case["method"], train_seed=int(case["train_seed"]), split=case["split"],
+                           checkpoint_step=int(case["checkpoint_step"]), milestones=milestones(episode))
             episodes.append(episode)
             write_json(args.output / f"trajectory_{index}.json", episode)
             rendered = {step: case_frame(frame, episode, step) for step, frame in frames.items()}
